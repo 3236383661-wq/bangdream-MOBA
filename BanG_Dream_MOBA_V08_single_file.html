@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#11152a">
+<title>BanG Dream! MOBA - Browser Test</title>
+<style>
+:root{--bg:#101426;--panel:#1c2340;--pink:#ff78b7;--cyan:#70d9ff;--gold:#ffd36e;--text:#f7f4ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090d1b;color:var(--text);font-family:system-ui,-apple-system,"PingFang SC",sans-serif;touch-action:none}
+#stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#273052,#090d1b 75%)}
+#game{position:relative;width:min(100vw,177.78vh);height:min(100vh,56.25vw);aspect-ratio:16/9;background:#182a32;overflow:hidden;border:1px solid #64718d}
+canvas{width:100%;height:100%;display:block}
+#hud{position:absolute;inset:0;pointer-events:none}
+.top{position:absolute;top:1.5%;left:1.5%;right:1.5%;display:flex;justify-content:space-between;align-items:flex-start;font-size:clamp(9px,1.25vw,16px);text-shadow:0 2px 3px #000}
+.pill{background:#101629d9;border:1px solid #71809c;border-radius:999px;padding:.35em .8em}
+#status{position:absolute;top:8%;left:50%;transform:translateX(-50%);background:#11182ddd;border-radius:8px;padding:.35em .8em;font-size:clamp(9px,1vw,13px);white-space:nowrap}
+#controls{position:absolute;inset:0;pointer-events:none}
+#joy{position:absolute;left:3%;bottom:5%;width:clamp(70px,12vw,125px);height:clamp(70px,12vw,125px);border-radius:50%;background:#ffffff20;border:2px solid #ffffff55;pointer-events:auto;touch-action:none}
+#knob{position:absolute;width:42%;height:42%;left:29%;top:29%;border-radius:50%;background:#dce8ff99;border:2px solid #fff9}
+#buttons{position:absolute;right:2.5%;bottom:4%;display:flex;gap:clamp(5px,1vw,12px);align-items:end;pointer-events:auto}
+.action{width:clamp(42px,6.5vw,72px);height:clamp(42px,6.5vw,72px);border-radius:50%;border:2px solid #e8eaffaa;background:linear-gradient(145deg,#384c7a,#182443);color:white;font-weight:800;font-size:clamp(10px,1.1vw,15px);box-shadow:0 3px 8px #0008;touch-action:manipulation}
+.action small{display:block;font-size:.68em;font-weight:500}
+#attack{width:clamp(50px,7.7vw,84px);height:clamp(50px,7.7vw,84px);background:linear-gradient(145deg,#bd477f,#622b68)}
+#ult{background:linear-gradient(145deg,#a77a32,#5a3c19);border-color:#ffe29a}
+#select,#end{position:absolute;inset:0;background:#0b1022f5;display:flex;flex-direction:column;padding:2.5%;z-index:5;overflow:auto;touch-action:pan-y}
+h1{font-size:clamp(19px,3vw,34px);margin:0 0 4px;color:#ff9dcc}
+.sub{font-size:clamp(10px,1.15vw,14px);color:#c8d0e8;margin-bottom:10px}
+#roster{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;overflow:auto;min-height:0;flex:1}
+.hero{border:1px solid #566487;background:linear-gradient(145deg,#252f52,#151b33);border-radius:8px;padding:6px;text-align:left;color:white;min-width:0}
+.hero.selected{outline:2px solid #ff82bd;background:linear-gradient(145deg,#58365a,#202748)}
+.hero b{display:block;font-size:clamp(9px,1.15vw,14px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero span{display:block;color:#b9c6e8;font-size:clamp(8px,.9vw,11px);margin-top:3px}
+#chosen{font-size:clamp(10px,1.2vw,14px);margin:8px 0;color:#e6eaff}
+#start{align-self:flex-end;border:0;border-radius:9px;padding:10px 28px;background:linear-gradient(90deg,#ff75b3,#9d83ff);color:#101326;font-size:clamp(12px,1.4vw,17px);font-weight:900}
+#end{display:none;align-items:center;justify-content:center;text-align:center}
+#end p{color:#d1d9ef}
+#restart{border:0;border-radius:8px;padding:12px 26px;background:#ff8abd;font-weight:800}
+@media(orientation:portrait){
+ #game{width:100vh;height:100vw;max-width:none;max-height:none;transform:rotate(90deg);transform-origin:center center;flex:none}
+}
+@media(max-width:700px){#roster{grid-template-columns:repeat(5,minmax(0,1fr))}.hero{padding:4px}}
+</style>
+</head>
+<body>
+<div id="stage">
+ <div id="game">
+  <canvas id="cv" width="1280" height="720"></canvas>
+  <div id="hud">
+   <div class="top"><div class="pill" id="playerInfo">高松灯 Lv.1　HP 620</div><div class="pill">我方 0 : 0 敌方　金币 <span id="gold">500</span></div></div>
+   <div id="status">选择英雄后开始演出对战</div>
+  </div>
+  <div id="controls">
+   <div id="joy"><div id="knob"></div></div>
+   <div id="buttons">
+    <button class="action" id="s1">传达<small>Q</small></button>
+    <button class="action" id="s2">勇气<small>W</small></button>
+    <button class="action" id="s3">陪伴<small>E</small></button>
+    <button class="action" id="ult">我们的歌<small>R</small></button>
+    <button class="action" id="attack">普攻<small>A</small></button>
+   </div>
+  </div>
+  <div id="select">
+   <h1>BanG Dream! MOBA</h1>
+   <div class="sub">V0.8 浏览器试玩构建 · 16:9 横屏 · 选择一名首发英雄进入训练战场</div>
+   <div id="roster"></div>
+   <div id="chosen">当前选择：高松灯 · 保护型辅助</div>
+   <button id="start">开始游戏</button>
+  </div>
+  <div id="end"><h1 id="result">战斗结束</h1><p id="resultText"></p><button id="restart">返回选人</button></div>
+ </div>
+</div>
+<script>
+(()=>{'use strict';
+const heroes=[
+['户山香澄','战士','Poppin’Party','星光冲锋'],['花园多惠','射手','Poppin’Party','流星连射'],['牛込里美','辅助','Poppin’Party','温柔节拍'],['市谷有咲','法师','Poppin’Party','盆栽结界'],
+['美竹兰','刺客','Afterglow','绯红独奏'],['青叶摩卡','战士','Afterglow','慵懒突袭'],['上原绯玛丽','辅助','Afterglow','友情应援'],
+['丸山彩','射手','Pastel＊Palettes','闪耀偶像'],['冰川日菜','法师','Pastel＊Palettes','天才节奏'],['白鹭千圣','辅助','Pastel＊Palettes','优雅谢幕'],
+['凑友希那','法师','Roselia','苍蓝镇魂曲'],['冰川纱夜','射手','Roselia','精准华彩'],['今井莉莎','坦克','Roselia','暖心守护'],['宇田川亚子','刺客','Roselia','暗夜狂想'],
+['弦卷心','坦克','Hello, Happy World!','世界微笑'],['濑田薰','战士','Hello, Happy World!','浪漫登场'],['奥泽美咲','辅助','Hello, Happy World!','米歇尔支援'],
+['仓田真白','法师','Morfonica','蝶翼咏叹'],['二叶筑紫','坦克','Morfonica','可靠指挥'],['八潮瑠唯','射手','Morfonica','冷静协奏'],
+['和奏瑞依','射手','RAISE A SUILEN','雷鸣主音'],['朝日六花','刺客','RAISE A SUILEN','六弦疾走'],['佐藤益木','坦克','RAISE A SUILEN','重鼓壁垒'],
+['高松灯','辅助','MyGO!!!!!','我们的歌'],['千早爱音','射手','MyGO!!!!!','闪耀和弦'],['长崎爽世','辅助','MyGO!!!!!','温柔弦音'],['椎名立希','战士','MyGO!!!!!','疾速鼓点'],
+['丰川祥子','法师','Ave Mujica','月下华章'],['若叶睦','坦克','Ave Mujica','静默守望'],['三角初华','刺客','Ave Mujica','幻影舞台']
+];
+let chosen=23,playing=false,gold=500,hp=620,shield=0,cd=[0,0,0,0],time=0,kills=0,enemyKills=0;
+const roster=document.getElementById('roster'),select=document.getElementById('select'),end=document.getElementById('end'),cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function renderRoster(){roster.innerHTML='';heroes.forEach((h,i)=>{let b=document.createElement('button');b.className='hero'+(i===chosen?' selected':'');b.innerHTML='<b>'+h[0]+'</b><span>'+h[2]+'</span><span>'+h[1]+' · '+h[3]+'</span>';b.onclick=()=>{chosen=i;renderRoster();document.getElementById('chosen').textContent='当前选择：'+h[0]+' · '+h[1]+' · '+h[3]};roster.appendChild(b)});}
+renderRoster();
+let player={x:390,y:360,r:22},enemies=[],allies=[],projectiles=[];
+function spawn(){enemies=[];allies=[];for(let i=0;i<4;i++){enemies.push({x:850+i*45,y:210+i*80,hp:180,max:180,r:18,cd:Math.random()*2});allies.push({x:270+i*38,y:240+i*78,hp:200,max:200,r:17})}}
+function start(){select.style.display='none';end.style.display='none';playing=true;hp=620;shield=0;gold=500;kills=0;enemyKills=0;time=0;player={x:390,y:360,r:22};cd=[0,0,0,0];spawn();document.getElementById('status').textContent='摧毁敌方核心舞台！拖动左侧摇杆移动，右侧施放技能。';updateHud()}
+document.getElementById('start').onclick=start;document.getElementById('restart').onclick=()=>{end.style.display='none';select.style.display='flex';playing=false};
+function updateHud(){document.getElementById('playerInfo').textContent=heroes[chosen][0]+' Lv.'+Math.min(15,1+Math.floor(time/50))+'　HP '+Math.max(0,Math.round(hp))+(shield>0?'　护盾 '+Math.round(shield):'');document.getElementById('gold').textContent=gold}
+let joy={x:0,y:0,active:false},joyEl=document.getElementById('joy'),knob=document.getElementById('knob');
+function joyMove(e){let r=joyEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,m=Math.min(1,Math.hypot(dx,dy)/(r.width*.36)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*m;joy.y=Math.sin(a)*m;knob.style.transform=`translate(${joy.x* r.width*.28}px,${joy.y*r.height*.28}px)`}
+joyEl.addEventListener('pointerdown',e=>{joy.active=true;joyEl.setPointerCapture(e.pointerId);joyMove(e)});joyEl.addEventListener('pointermove',e=>{if(joy.active)joyMove(e)});function joyEnd(){joy.active=false;joy.x=joy.y=0;knob.style.transform=''}joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
+function cast(n){if(!playing||cd[n]>0)return;let lv=Math.min(5,1+Math.floor(time/45)),power=lv*18;
+if(n===0){cd[n]=7;if(chosen===23){hp=Math.min(620+Math.floor(time/50)*105,hp+70+power);shield+=55}else{let e=nearest();if(e)e.hp-=95+power}}
+if(n===1){cd[n]=12;shield+=chosen===23?110+power:90+power;hp=Math.min(900,hp+15)}
+if(n===2){cd[n]=18;allies.forEach(a=>a.hp=Math.min(200,a.hp+45));hp=Math.min(900,hp+45)}
+if(n===3){cd[n]=chosen===23?85:75;shield+=chosen===23?160:130;enemies.forEach(e=>{if(Math.hypot(e.x-player.x,e.y-player.y)<230)e.hp-=110+power})}
+updateHud()}
+function nearest(){return enemies.filter(e=>e.hp>0).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0]}
+function attack(){if(!playing)return;let e=nearest();if(e&&Math.hypot(e.x-player.x,e.y-player.y)<220)e.hp-=48;else gold+=3}
+['s1','s2','s3','ult'].forEach((id,i)=>document.getElementById(id).addEventListener('pointerdown',e=>{e.preventDefault();cast(i)}));document.getElementById('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});
+window.addEventListener('keydown',e=>{if(e.key==='q')cast(0);if(e.key==='w')cast(1);if(e.key==='e')cast(2);if(e.key==='r')cast(3);if(e.key===' ')attack()});
+function draw(){ctx.clearRect(0,0,1280,720);
+ctx.fillStyle='#24443e';ctx.fillRect(0,0,1280,720);
+ctx.fillStyle='#31584c';for(let y=40;y<720;y+=90)for(let x=20;x<1280;x+=110){ctx.fillRect(x,y,45,26)}
+ctx.fillStyle='#527b70';ctx.fillRect(0,315,1280,90);ctx.fillStyle='#3b6371';ctx.fillRect(0,337,1280,46);
+ctx.strokeStyle='#d9d7a855';ctx.lineWidth=3;ctx.setLineDash([14,12]);ctx.beginPath();ctx.moveTo(0,360);ctx.lineTo(1280,360);ctx.stroke();ctx.setLineDash([]);
+function unit(u,color){ctx.beginPath();ctx.fillStyle=color;ctx.arc(u.x,u.y,u.r,0,Math.PI*2);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#fff9';ctx.stroke();ctx.fillStyle='#101522';ctx.fillRect(u.x-22,u.y-u.r-12,44,5);ctx.fillStyle='#78ef9a';ctx.fillRect(u.x-22,u.y-u.r-12,44*Math.max(0,u.hp/u.max),5)}
+// bases and towers
+ctx.fillStyle='#e4a0cc';ctx.fillRect(48,285,55,150);ctx.fillStyle='#8b9fff';ctx.fillRect(1170,285,62,150);
+ctx.fillStyle='#ff9bc5';ctx.fillRect(130,330,20,60);ctx.fillStyle='#ff9bc5';ctx.fillRect(250,330,20,60);
+ctx.fillStyle='#9bb6ff';ctx.fillRect(1010,330,20,60);ctx.fillStyle='#9bb6ff';ctx.fillRect(1110,330,20,60);
+allies.forEach(a=>unit(a,'#71b9ff'));enemies.forEach(a=>unit(a,'#ff718b'));
+unit(player,'#ff91c8');ctx.fillStyle='white';ctx.font='18px sans-serif';ctx.fillText(heroes[chosen][0],player.x-35,player.y-32);
+ctx.fillStyle='#ffffffbb';ctx.font='15px sans-serif';ctx.fillText('我方基地',45,270);ctx.fillText('敌方 Stage Core',1125,270);
+}
+let last=performance.now();function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(playing){time+=dt;player.x=Math.max(80,Math.min(1160,player.x+joy.x*220*dt));player.y=Math.max(100,Math.min(620,player.y+joy.y*220*dt));cd=cd.map(v=>Math.max(0,v-dt));
+enemies.forEach(e=>{if(e.hp>0){let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy);if(d>115){e.x+=dx/d*30*dt;e.y+=dy/d*30*dt}else{e.cd-=dt;if(e.cd<=0){e.cd=1.5;if(shield>0)shield=Math.max(0,shield-18);else hp-=18}}}});
+enemies=enemies.filter(e=>e.hp>0);if(enemies.length<4&&Math.random()<dt*.45)enemies.push({x:900+Math.random()*180,y:180+Math.random()*360,hp:180,max:180,r:18,cd:1});
+if(Math.floor(time)%8===0&&Math.floor(time)!==0&&Math.abs(time-Math.floor(time))<dt){gold+=40}
+if(hp<=0){playing=false;end.style.display='flex';document.getElementById('result').textContent='本次演出暂告一段落';document.getElementById('resultText').textContent='高松灯倒下了。返回选人可重新开始。'}
+updateHud()}draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
